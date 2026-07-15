@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>砂時計タイマー</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; margin: 0; background-color: #f4f4f9; font-family: sans-serif;
+    }
+    /* 砂時計のCSSデザイン */
+    .hourglass {
+      width: 60px; height: 90px;
+      background: 
+        linear-gradient(#f4f4f9, #f4f4f9) 0 50%/100% 10px no-repeat,
+        conic-gradient(from -45deg at 50% 50%, #333 90deg, transparent 0) 0 0/100% 50%,
+        conic-gradient(from 135deg at 50% 50%, #333 90deg, transparent 0) 0 100%/100% 50%;
+      position: relative;
+      margin-bottom: 30px;
+    }
+    .hourglass::before {
+      content: ""; position: absolute; inset: 0;
+      background: conic-gradient(from -45deg at 50% 50%, #e0c870 90deg, transparent 0) 0 0/100% 50%;
+      transform-origin: 50% 50%;
+      animation: sand-flow 3s infinite linear;
+      display: none;
+    }
+    /* タイマー作動中のアニメーション */
+    .hourglass.running { animation: rotate 3s infinite cubic-bezier(0.4, 0, 0.2, 1); }
+    .hourglass.running::before { display: block; }
+    
+    @keyframes rotate { 0%, 90% { transform: rotate(0deg); } 100% { transform: rotate(180deg); } }
+    @keyframes sand-flow { 0%, 100% { clip-path: polygon(0 0, 100% 0, 50% 50%, 50% 50%); } }
+
+    .time-display { font-size: 3rem; font-weight: bold; margin-bottom: 20px; color: #333; }
+    .controls button {
+      font-size: 1.2rem; padding: 10px 20px; margin: 0 10px;
+      border: none; border-radius: 5px; cursor: pointer;
+      background-color: #333; color: white;
+    }
+    .controls button:active { background-color: #555; }
+  </style>
+</head>
+<body>
+
+  <div class="hourglass" id="hourglass"></div>
+  <div class="time-display" id="timeDisplay">03:00</div>
+  
+  <div class="controls">
+    <button onclick="startTimer()">Start</button>
+    <button onclick="resetTimer()">Reset</button>
+  </div>
+
+  <script>
+    let timeLeft = 180; // 初期設定3分（180秒）
+    let timerId = null;
+    const display = document.getElementById('timeDisplay');
+    const hourglass = document.getElementById('hourglass');
+
+    function updateDisplay() {
+      const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+      const s = (timeLeft % 60).toString().padStart(2, '0');
+      display.textContent = `${m}:${s}`;
+    }
+
+    function startTimer() {
+      if (timerId !== null) return;
+      hourglass.classList.add('running');
+      timerId = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateDisplay();
+        } else {
+          clearInterval(timerId);
+          timerId = null;
+          hourglass.classList.remove('running');
+          alert('時間です！');
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      timeLeft = 180;
+      updateDisplay();
+      hourglass.classList.remove('running');
+    }
+
+    // PWA用のService Worker登録
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
